@@ -132,7 +132,7 @@ InterpolationFunction!(Complex!double, Complex!double) findInterpolator(T)(
     };
 }
 
-import mcp.transport.stdio : Transport;
+import mcp.transport.base : Transport;
 import mcp.server : MCPServer;
 import mcp.schema : SchemaBuilder;
 import mcp.protocol : MCPError, ErrorCode;
@@ -187,8 +187,11 @@ public void setupServer(int points, string dir)
 
         // Set up server components
         setupPrompts();
-        setupResources();
         setupTools();
+
+        // Capture startup output without emitting MCP notifications
+        // before the client completes initialization.
+        initOutputBuffers(null, null);
 
         // Initialize ngspice with callbacks
         enforce(
@@ -212,6 +215,9 @@ public void setupServer(int points, string dir)
             ngSpice_Command(("cd " ~ dir).toStringz()) == 0,
             "Failed to set ngspice working directory"
         );
+
+        // Register output resources.
+        setupResources();
 }
 
 private void setupPrompts()
@@ -246,22 +252,20 @@ private void setupResources()
             () => ResourceContents("text/markdown", ngspiceUsagePrompt())
         );
 
-        // Add output resources and initialize buffers
-        auto stdoutResource = ngspiceServer.addResource(
+        // Add output resources
+        ngspiceServer.addResource(
             "stdout://",
             "Standard Output",
             "Captured standard output from ngspice",
             toDelegate(&getStdout)
         );
 
-        auto stderrResource = ngspiceServer.addResource(
+        ngspiceServer.addResource(
             "stderr://",
             "Standard Error",
             "Captured error output from ngspice",
             toDelegate(&getStderr)
         );
-
-        initOutputBuffers(stdoutResource, stderrResource);
 }
 
 private void setupTools()

@@ -12,7 +12,6 @@ import std.array : array;
 import std.complex : Complex, abs, arg;
 
 import mcp.protocol : MCPError;
-import mcp.transport.stdio : Transport;
 import mcp.server : MCPServer;
 
 import server.ngspice_server;
